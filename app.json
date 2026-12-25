@@ -1,0 +1,31 @@
+
+{
+  "expo": {
+    "name": "REP MATES",
+    "slug": "rep-mates",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "repmates",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#050706",
+    "android": {
+      "package": "com.repmates.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#050706"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "backgroundColor": "#050706"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-asset",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

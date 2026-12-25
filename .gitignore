@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Environment files (keep .env.example committed)
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.test
+!.env.example
+
+# Expo
+.expo/
+.expo-shared/
+web-build/
+
+# Build outputs
+dist/
+build/
+
+# Logs & OS files
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+Thumbs.db
+
+# IDE files
+.idea/
+.vscode/
