@@ -19,6 +19,7 @@ import {
 } from '../../components/UI';
 import ChallengeCard from '../../components/ChallengeCard';
 import OfferCard from '../../components/OfferCard';
+import BadgesSection from '../../components/BadgesSection';
 
 function MenuRow({ icon, label, sub, onPress, color = COLORS.accent }) {
   return (
@@ -356,28 +357,13 @@ export default function ProfileTabScreen() {
         </>
       ) : null}
 
-      {/* Permanent Badges */}
-      <SectionHeader
-        title="Permanent Badges"
-        subtitle="Earned badges are never lost"
+      {/* LeetCode-style Badges Showcase */}
+      <BadgesSection
+        badges={p.badges || []}
+        summary={p.badgesSummary}
+        isOwnProfile
+        title="Badges"
       />
-      {(p.achievements || []).length === 0 ? (
-        <EmptyState
-          icon="ribbon-outline"
-          title="Your badge shelf is waiting"
-          message="Log your first workout or check in to a challenge to earn First Rep!"
-        />
-      ) : (
-        <View style={styles.badgeGrid}>
-          {p.achievements.map((a) => (
-            <Card key={a.code} style={styles.badgeCard}>
-              <Ionicons name="trophy" size={22} color={COLORS.accent} />
-              <Text style={styles.badgeName}>{a.name}</Text>
-              <Text style={styles.badgeDesc} numberOfLines={2}>{a.description}</Text>
-            </Card>
-          ))}
-        </View>
-      )}
 
       <Button
         title="Deactivate or Delete Account"
@@ -485,8 +471,4 @@ const styles = StyleSheet.create({
   menuIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   menuLabel: { color: COLORS.text, fontSize: 14.5, fontWeight: '700' },
   menuSub: { color: COLORS.textMuted, fontSize: 11.5, marginTop: 1 },
-  badgeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  badgeCard: { width: '48%', padding: 12, marginBottom: 4 },
-  badgeName: { color: COLORS.text, fontSize: 13.5, fontWeight: '800', marginTop: 6 },
-  badgeDesc: { color: COLORS.textMuted, fontSize: 11, marginTop: 3 },
 });

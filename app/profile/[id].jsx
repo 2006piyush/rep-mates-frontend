@@ -9,6 +9,7 @@ import { Avatar, Badge, Button, Card, LoadingView, ScreenContainer, SectionHeade
 import PostCard from '../../components/PostCard';
 import ChallengeCard from '../../components/ChallengeCard';
 import OfferCard from '../../components/OfferCard';
+import BadgesSection from '../../components/BadgesSection';
 
 export default function PublicProfileScreen() {
   const { id } = useLocalSearchParams();
@@ -163,16 +164,14 @@ export default function PublicProfileScreen() {
         </View>
       </Card>
 
-      {profile.achievements?.length > 0 ? (
-        <>
-          <SectionHeader title="Earned Badges" />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
-            {profile.achievements.map((a) => (
-              <Badge key={a.code} label={a.name} icon="trophy" color={COLORS.accent} />
-            ))}
-          </View>
-        </>
-      ) : null}
+      {/* LeetCode-style Badges Showcase (visible to every profile visitor) */}
+      <BadgesSection
+        badges={profile.badges || []}
+        summary={profile.badgesSummary}
+        isOwnProfile={Boolean(isMe)}
+        ownerName={profile.fullName}
+        title="Badges"
+      />
 
       {profile.progressPrivate ? (
         <Card><Text style={styles.meta}>This member keeps their detailed workout & journey timeline private.</Text></Card>
