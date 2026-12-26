@@ -59,6 +59,7 @@ export default function RootLayout() {
             <Stack.Screen name="profile/edit" options={{ title: 'Edit Profile' }} />
             <Stack.Screen name="profile/workouts" options={{ title: 'Workouts & Journey' }} />
             <Stack.Screen name="profile/connections" options={{ title: 'Connections' }} />
+            <Stack.Screen name="profile/badges" options={{ title: 'Badges' }} />
             <Stack.Screen name="gym/[id]" options={{ title: 'Gym Profile' }} />
             <Stack.Screen name="gym/dashboard" options={{ title: 'Gym Dashboard' }} />
             <Stack.Screen name="admin/index" options={{ title: 'Admin Panel' }} />

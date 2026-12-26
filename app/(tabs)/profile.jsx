@@ -19,7 +19,7 @@ import {
 } from '../../components/UI';
 import ChallengeCard from '../../components/ChallengeCard';
 import OfferCard from '../../components/OfferCard';
-import BadgesSection from '../../components/BadgesSection';
+import { BadgesLinkCard } from '../../components/BadgesSection';
 
 function MenuRow({ icon, label, sub, onPress, color = COLORS.accent }) {
   return (
@@ -357,12 +357,13 @@ export default function ProfileTabScreen() {
         </>
       ) : null}
 
-      {/* LeetCode-style Badges Showcase */}
-      <BadgesSection
+      {/* Badges Entry Button */}
+      <BadgesLinkCard
         badges={p.badges || []}
         summary={p.badgesSummary}
-        isOwnProfile
-        title="Badges"
+        onPress={() =>
+          router.push(`/profile/badges?userId=${p.id}&name=${encodeURIComponent(p.fullName || '')}`)
+        }
       />
 
       <Button

@@ -85,6 +85,34 @@ function getProgressCaption(badge) {
   return 'Special milestone';
 }
 
+export function BadgesLinkCard({ summary = null, badges = [], onPress, subtitle }) {
+  const total = typeof summary?.total === 'number' ? summary.total : badges.length;
+  const unlocked =
+    typeof summary?.unlocked === 'number'
+      ? summary.unlocked
+      : badges.filter((b) => b.unlocked).length;
+  const countLabel = total > 0 ? `${unlocked} / ${total} unlocked` : 'View all badges';
+  const helperText = subtitle || (total > 0 ? 'Tap to view unlocked & locked badges' : 'See what you can unlock automatically');
+
+  return (
+    <TouchableOpacity style={styles.linkCard} onPress={onPress} activeOpacity={0.82}>
+      <View style={styles.linkIconWrap}>
+        <Ionicons name="ribbon" size={20} color={COLORS.accent} />
+      </View>
+      <View style={{ flex: 1, marginLeft: 12 }}>
+        <View style={styles.linkTitleRow}>
+          <Text style={styles.linkTitle}>Badges</Text>
+          <View style={styles.linkCountPill}>
+            <Text style={styles.linkCountText}>{countLabel}</Text>
+          </View>
+        </View>
+        <Text style={styles.linkSub}>{helperText}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={COLORS.accent} />
+    </TouchableOpacity>
+  );
+}
+
 export default function BadgesSection({
   badges = [],
   summary = null,
@@ -842,5 +870,54 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     marginTop: 8,
+  },
+  linkCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.cardAlt,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.accentBorder,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: 14,
+    marginBottom: SPACING.md,
+  },
+  linkIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: COLORS.accentMuted,
+    borderWidth: 1,
+    borderColor: COLORS.accentBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  linkTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  linkTitle: {
+    color: COLORS.text,
+    fontSize: 15.5,
+    fontWeight: '800',
+  },
+  linkCountPill: {
+    backgroundColor: COLORS.accentMuted,
+    borderWidth: 1,
+    borderColor: COLORS.accentBorder,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  linkCountText: {
+    color: COLORS.accent,
+    fontSize: 10.5,
+    fontWeight: '800',
+  },
+  linkSub: {
+    color: COLORS.textMuted,
+    fontSize: 11.5,
+    marginTop: 3,
   },
 });

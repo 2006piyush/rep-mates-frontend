@@ -248,7 +248,7 @@ export default function HomeScreen() {
           <SectionHeader
             title="Small Wins"
             actionLabel="All badges"
-            onAction={() => router.push('/(tabs)/profile')}
+            onAction={() => router.push('/profile/badges')}
           />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 8 }}>
             {data.recentAchievements.map((a) => (

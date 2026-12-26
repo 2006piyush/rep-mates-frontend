@@ -9,7 +9,7 @@ import { Avatar, Badge, Button, Card, LoadingView, ScreenContainer, SectionHeade
 import PostCard from '../../components/PostCard';
 import ChallengeCard from '../../components/ChallengeCard';
 import OfferCard from '../../components/OfferCard';
-import BadgesSection from '../../components/BadgesSection';
+import { BadgesLinkCard } from '../../components/BadgesSection';
 
 export default function PublicProfileScreen() {
   const { id } = useLocalSearchParams();
@@ -164,13 +164,14 @@ export default function PublicProfileScreen() {
         </View>
       </Card>
 
-      {/* LeetCode-style Badges Showcase (visible to every profile visitor) */}
-      <BadgesSection
+      {/* Badges Entry Button (tapping opens dedicated badges screen) */}
+      <BadgesLinkCard
         badges={profile.badges || []}
         summary={profile.badgesSummary}
-        isOwnProfile={Boolean(isMe)}
-        ownerName={profile.fullName}
-        title="Badges"
+        subtitle={`Tap to view ${profile.fullName ? profile.fullName.split(' ')[0] + "'s" : 'member'} unlocked & locked badges`}
+        onPress={() =>
+          router.push(`/profile/badges?userId=${profile.id}&name=${encodeURIComponent(profile.fullName || '')}`)
+        }
       />
 
       {profile.progressPrivate ? (
