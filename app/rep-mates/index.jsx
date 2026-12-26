@@ -83,7 +83,7 @@ export default function RepMatesScreen() {
         ) : (
           mates.map((m) => (
             <Card key={m.id} style={styles.row}>
-              <Avatar name={m.fullName} size={42} accent />
+              <Avatar name={m.fullName} uri={m.avatarUrl} size={42} accent />
               <View style={{ marginLeft: 12, flex: 1 }}>
                 <Text style={styles.name}>{m.fullName}</Text>
                 <Text style={styles.meta}>@{m.username} · {m.fitnessGoal || 'Fitness'}</Text>

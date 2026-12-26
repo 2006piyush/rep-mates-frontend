@@ -219,7 +219,7 @@ export default function ShareModal({ visible, post, onClose, onShared }) {
                 const busy = sendingId === m.id;
                 return (
                   <View key={m.id} style={styles.mateRow}>
-                    <Avatar name={m.fullName} size={38} accent={sent} />
+                    <Avatar name={m.fullName} uri={m.avatarUrl} size={38} accent={sent} />
                     <View style={{ flex: 1, marginLeft: 10 }}>
                       <Text style={styles.mateName}>{m.fullName}</Text>
                       <Text style={styles.mateUser}>@{m.username}</Text>

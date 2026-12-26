@@ -76,7 +76,7 @@ export default function CircleDetailScreen() {
       <Card>
         {(circle.members || []).map((m) => (
           <View key={m.userId} style={styles.memberRow}>
-            <Avatar name={m.fullName} size={34} />
+            <Avatar name={m.fullName} uri={m.avatarUrl} size={34} />
             <View style={{ marginLeft: 10, flex: 1 }}>
               <Text style={styles.mName}>{m.fullName}</Text>
               <Text style={styles.mUser}>@{m.username}</Text>
@@ -102,7 +102,7 @@ export default function CircleDetailScreen() {
       {(circle.checkIns || []).map((ci) => (
         <Card key={ci.id}>
           <View style={styles.memberRow}>
-            <Avatar name={ci.fullName} size={32} />
+            <Avatar name={ci.fullName} uri={ci.avatarUrl} size={32} />
             <View style={{ marginLeft: 10, flex: 1 }}>
               <Text style={styles.mName}>{ci.fullName}</Text>
               <Text style={styles.mUser}>{ci.checkInDate}</Text>

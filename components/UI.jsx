@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Platform,
   ScrollView,
   StyleSheet,
@@ -11,6 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { resolveMediaUrl } from '../constants/config';
 
 export function ScreenContainer({ children, scroll = true, contentStyle, refreshControl }) {
   if (!scroll) {
@@ -150,13 +152,40 @@ export function SectionHeader({ title, subtitle, actionLabel, onAction }) {
   );
 }
 
-export function Avatar({ name = 'RM', size = 40, accent = false }) {
+export function Avatar({ name = 'RM', size = 40, accent = false, uri, avatarUrl }) {
+  const resolved = resolveMediaUrl(uri || avatarUrl);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [resolved]);
+
   const initials = (name || 'RM')
     .split(' ')
     .filter(Boolean)
     .slice(0, 2)
     .map((p) => p[0].toUpperCase())
     .join('');
+
+  if (resolved && !imgFailed) {
+    return (
+      <Image
+        source={{ uri: resolved }}
+        onError={() => setImgFailed(true)}
+        style={[
+          styles.avatar,
+          {
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            borderColor: accent ? COLORS.accent : COLORS.borderLight,
+            backgroundColor: COLORS.secondaryBg,
+          },
+        ]}
+        resizeMode="cover"
+      />
+    );
+  }
 
   return (
     <View

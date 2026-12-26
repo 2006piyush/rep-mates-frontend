@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { api } from '../../services/api';
+import { pickAndUploadImage } from '../../services/media';
+import { resolveMediaUrl } from '../../constants/config';
 import { useAuth } from '../../context/AuthContext';
 import { COLORS, RADIUS, SPACING } from '../../constants/theme';
 import {
@@ -15,6 +17,8 @@ import {
   ScreenContainer,
   SectionHeader,
 } from '../../components/UI';
+import ChallengeCard from '../../components/ChallengeCard';
+import OfferCard from '../../components/OfferCard';
 
 function MenuRow({ icon, label, sub, onPress, color = COLORS.accent }) {
   return (
@@ -36,6 +40,60 @@ export default function ProfileTabScreen() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
+
+  const handleChangeCover = async () => {
+    if (uploadingCover) return;
+    setUploadingCover(true);
+    try {
+      const { canceled, media } = await pickAndUploadImage({ quality: 0.8 });
+      if (!canceled && media?.url) {
+        await api.put('/profile', { coverImageUrl: media.url });
+        setProfile((prev) => (prev ? { ...prev, coverImageUrl: media.url } : prev));
+        await refreshMe();
+      }
+    } catch (e) {
+      Alert.alert('Cover Photo', e.message || 'Could not update cover photo.');
+    } finally {
+      setUploadingCover(false);
+    }
+  };
+
+  const handleRemoveCover = async () => {
+    if (uploadingCover) return;
+    setUploadingCover(true);
+    try {
+      await api.put('/profile', { coverImageUrl: '' });
+      setProfile((prev) => (prev ? { ...prev, coverImageUrl: null } : prev));
+      await refreshMe();
+    } catch (e) {
+      Alert.alert('Cover Photo', e.message || 'Could not remove cover photo.');
+    } finally {
+      setUploadingCover(false);
+    }
+  };
+
+  const handleChangeAvatar = async () => {
+    if (uploadingAvatar) return;
+    setUploadingAvatar(true);
+    try {
+      const { canceled, media } = await pickAndUploadImage({
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.78,
+      });
+      if (!canceled && media?.url) {
+        await api.put('/profile', { avatarUrl: media.url });
+        setProfile((prev) => (prev ? { ...prev, avatarUrl: media.url } : prev));
+        await refreshMe();
+      }
+    } catch (e) {
+      Alert.alert('Profile Photo', e.message || 'Could not update profile photo.');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -85,6 +143,9 @@ export default function ProfileTabScreen() {
   }
 
   const p = profile || user;
+  const coverUrl = resolveMediaUrl(p.coverImageUrl || p.gyms?.[0]?.coverImageUrl);
+  const myChallenges = p.challenges || [];
+  const myOffers = p.offers || [];
 
   return (
     <ScreenContainer
@@ -101,66 +162,115 @@ export default function ProfileTabScreen() {
       }
     >
       <Card alt style={styles.heroCard}>
-        <View style={styles.heroTop}>
-          <Avatar name={p.fullName} size={64} accent />
-          <View style={{ marginLeft: 14, flex: 1 }}>
-            <Text style={styles.name}>{p.fullName}</Text>
-            <Text style={styles.username}>@{p.username}</Text>
-            <View style={{ flexDirection: 'row', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
-              <Badge label={String(p.role || 'FITNESS_USER').replace('_', ' ')} color={COLORS.accent} />
-              <Badge label={`REP ${p.repScore || 0}`} icon="flash" color={COLORS.warning} />
-            </View>
+        <View style={[styles.coverWrap, !coverUrl && styles.coverPlaceholder]}>
+          {coverUrl ? (
+            <Image source={{ uri: coverUrl }} style={styles.coverImg} resizeMode="cover" />
+          ) : null}
+          <View style={styles.coverActions}>
+            <TouchableOpacity
+              style={styles.coverActionBtn}
+              onPress={handleChangeCover}
+              disabled={uploadingCover}
+              activeOpacity={0.82}
+            >
+              {uploadingCover ? (
+                <ActivityIndicator size="small" color={COLORS.text} />
+              ) : (
+                <>
+                  <Ionicons name="image-outline" size={13} color={COLORS.text} />
+                  <Text style={styles.coverActionText}>{coverUrl ? 'Edit Cover' : 'Add Cover'}</Text>
+                </>
+              )}
+            </TouchableOpacity>
+            {coverUrl ? (
+              <TouchableOpacity
+                style={styles.coverIconBtn}
+                onPress={handleRemoveCover}
+                disabled={uploadingCover}
+                activeOpacity={0.82}
+              >
+                <Ionicons name="close" size={14} color={COLORS.text} />
+              </TouchableOpacity>
+            ) : null}
           </View>
         </View>
-        {p.bio ? <Text style={styles.bio}>{p.bio}</Text> : null}
 
-        <View style={styles.statsRow}>
-          <TouchableOpacity
-            style={styles.statItem}
-            activeOpacity={0.7}
-            onPress={() =>
-              router.push(`/profile/connections?userId=${p.id}&type=followers&name=${encodeURIComponent(p.fullName || '')}`)
-            }
-          >
-            <Text style={styles.statVal}>{p.followersCount ?? 0}</Text>
-            <Text style={styles.statLbl}>Followers</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.statItem}
-            activeOpacity={0.7}
-            onPress={() =>
-              router.push(`/profile/connections?userId=${p.id}&type=following&name=${encodeURIComponent(p.fullName || '')}`)
-            }
-          >
-            <Text style={styles.statVal}>{p.followingCount ?? 0}</Text>
-            <Text style={styles.statLbl}>Following</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.statItem}
-            activeOpacity={0.7}
-            onPress={() => router.push('/rep-mates?tab=MATES')}
-          >
-            <Text style={styles.statVal}>{p.repMatesCount ?? 0}</Text>
-            <Text style={styles.statLbl}>Rep Mates</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.statItem}
-            activeOpacity={0.7}
-            onPress={() => router.push('/profile/workouts')}
-          >
-            <Text style={styles.statVal}>{p.totalWorkouts ?? 0}</Text>
-            <Text style={styles.statLbl}>Workouts</Text>
-          </TouchableOpacity>
+        <View style={styles.heroBody}>
+          <View style={styles.heroTop}>
+            <TouchableOpacity
+              style={styles.avatarWrap}
+              activeOpacity={0.82}
+              onPress={handleChangeAvatar}
+              disabled={uploadingAvatar}
+            >
+              <Avatar name={p.fullName} uri={p.avatarUrl} size={74} accent />
+              <View style={styles.cameraBadge}>
+                {uploadingAvatar ? (
+                  <ActivityIndicator size="small" color={COLORS.accentText} />
+                ) : (
+                  <Ionicons name="camera" size={13} color={COLORS.accentText} />
+                )}
+              </View>
+            </TouchableOpacity>
+            <View style={{ marginLeft: 14, flex: 1, paddingTop: 18 }}>
+              <Text style={styles.name}>{p.fullName}</Text>
+              <Text style={styles.username}>@{p.username}</Text>
+              <View style={{ flexDirection: 'row', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+                <Badge label={String(p.role || 'FITNESS_USER').replace('_', ' ')} color={COLORS.accent} />
+                <Badge label={`REP ${p.repScore || 0}`} icon="flash" color={COLORS.warning} />
+              </View>
+            </View>
+          </View>
+          {p.bio ? <Text style={styles.bio}>{p.bio}</Text> : null}
+
+          <View style={styles.statsRow}>
+            <TouchableOpacity
+              style={styles.statItem}
+              activeOpacity={0.7}
+              onPress={() =>
+                router.push(`/profile/connections?userId=${p.id}&type=followers&name=${encodeURIComponent(p.fullName || '')}`)
+              }
+            >
+              <Text style={styles.statVal}>{p.followersCount ?? 0}</Text>
+              <Text style={styles.statLbl}>Followers</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.statItem}
+              activeOpacity={0.7}
+              onPress={() =>
+                router.push(`/profile/connections?userId=${p.id}&type=following&name=${encodeURIComponent(p.fullName || '')}`)
+              }
+            >
+              <Text style={styles.statVal}>{p.followingCount ?? 0}</Text>
+              <Text style={styles.statLbl}>Following</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.statItem}
+              activeOpacity={0.7}
+              onPress={() => router.push('/rep-mates?tab=MATES')}
+            >
+              <Text style={styles.statVal}>{p.repMatesCount ?? 0}</Text>
+              <Text style={styles.statLbl}>Rep Mates</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.statItem}
+              activeOpacity={0.7}
+              onPress={() => router.push('/profile/workouts')}
+            >
+              <Text style={styles.statVal}>{p.totalWorkouts ?? 0}</Text>
+              <Text style={styles.statLbl}>Workouts</Text>
+            </TouchableOpacity>
+          </View>
+
+          <Button
+            title="Edit Profile & Preferences"
+            variant="outline"
+            icon="create-outline"
+            small
+            onPress={() => router.push('/profile/edit')}
+            style={{ marginTop: 14 }}
+          />
         </View>
-
-        <Button
-          title="Edit Profile & Preferences"
-          variant="outline"
-          icon="create-outline"
-          small
-          onPress={() => router.push('/profile/edit')}
-          style={{ marginTop: 14 }}
-        />
       </Card>
 
       {/* Role Dashboards */}
@@ -218,6 +328,34 @@ export default function ProfileTabScreen() {
         />
       </Card>
 
+      {myChallenges.length > 0 ? (
+        <>
+          <SectionHeader
+            title="My Challenges"
+            subtitle="Challenges you created"
+            actionLabel="Create"
+            onAction={() => router.push('/challenge/create')}
+          />
+          {myChallenges.map((ch) => (
+            <ChallengeCard key={ch.id} challenge={ch} />
+          ))}
+        </>
+      ) : null}
+
+      {(isGymOwner || myOffers.length > 0) && myOffers.length > 0 ? (
+        <>
+          <SectionHeader
+            title="My Gym Offers"
+            subtitle={p.gyms?.[0]?.name || 'Promotional offers'}
+            actionLabel="Manage"
+            onAction={() => router.push('/gym/dashboard')}
+          />
+          {myOffers.map((o) => (
+            <OfferCard key={o.id} offer={o} />
+          ))}
+        </>
+      ) : null}
+
       {/* Permanent Badges */}
       <SectionHeader
         title="Permanent Badges"
@@ -242,6 +380,14 @@ export default function ProfileTabScreen() {
       )}
 
       <Button
+        title="Deactivate or Delete Account"
+        variant="secondary"
+        icon="settings-outline"
+        onPress={() => router.push('/profile/edit')}
+        style={{ marginTop: 18 }}
+      />
+
+      <Button
         title="Sign Out"
         variant="danger"
         icon="log-out-outline"
@@ -249,15 +395,78 @@ export default function ProfileTabScreen() {
           await logout();
           router.replace('/(tabs)');
         }}
-        style={{ marginTop: 18 }}
+        style={{ marginTop: 10 }}
       />
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  heroCard: { padding: SPACING.lg },
-  heroTop: { flexDirection: 'row', alignItems: 'center' },
+  heroCard: { padding: 0, overflow: 'hidden' },
+  coverWrap: {
+    width: '100%',
+    height: 128,
+    position: 'relative',
+    backgroundColor: COLORS.secondaryBg,
+  },
+  coverPlaceholder: {
+    backgroundColor: '#0E1611',
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.borderLight,
+  },
+  coverImg: {
+    width: '100%',
+    height: '100%',
+  },
+  coverActions: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  coverActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: RADIUS.pill,
+    backgroundColor: 'rgba(5,7,6,0.78)',
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+  },
+  coverActionText: { color: COLORS.text, fontSize: 11.5, fontWeight: '700' },
+  coverIconBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(5,7,6,0.78)',
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroBody: {
+    paddingHorizontal: SPACING.lg,
+    paddingBottom: SPACING.lg,
+  },
+  heroTop: { flexDirection: 'row', alignItems: 'flex-start', marginTop: -26 },
+  avatarWrap: { position: 'relative' },
+  cameraBadge: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: COLORS.accent,
+    borderWidth: 2,
+    borderColor: COLORS.cardAlt,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   name: { color: COLORS.text, fontSize: 19, fontWeight: '900' },
   username: { color: COLORS.textSecondary, fontSize: 13, marginTop: 1 },
   bio: { color: COLORS.textSecondary, fontSize: 13.5, marginTop: 12, lineHeight: 19 },

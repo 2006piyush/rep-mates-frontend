@@ -58,13 +58,18 @@ export function AuthProvider({ children }) {
     return res.data;
   }, []);
 
+  const clearSession = useCallback(async () => {
+    await setStoredToken(null);
+    setUser(null);
+    setAuthModalVisible(false);
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await api.post('/auth/logout');
     } catch {}
-    await setStoredToken(null);
-    setUser(null);
-  }, []);
+    await clearSession();
+  }, [clearSession]);
 
   const openAuthModal = useCallback((customMsg) => {
     setAuthModalMessage(customMsg || 'Join REP MATES to be part of the journey.');
@@ -99,6 +104,7 @@ export function AuthProvider({ children }) {
         register,
         googleSignIn,
         logout,
+        clearSession,
         refreshMe,
         requireAuth,
         authModalVisible,

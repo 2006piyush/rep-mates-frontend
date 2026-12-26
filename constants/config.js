@@ -50,6 +50,22 @@ export function buildApiUrl(path = '') {
   return `${API_BASE_URL}${normalizedPath}`;
 }
 
+export function resolveMediaUrl(rawUrl) {
+  const url = String(rawUrl || '').trim();
+  if (!url) return '';
+  if (/^(https?:|data:|blob:|file:|content:)/i.test(url)) {
+    return url;
+  }
+  if (!API_BASE_URL) {
+    return url;
+  }
+  const origin = API_BASE_URL.replace(/\/api$/i, '');
+  if (url.startsWith('/')) {
+    return `${origin}${url}`;
+  }
+  return `${origin}/${url}`;
+}
+
 export const APP_NAME = 'REP MATES';
 export const TAGLINE = 'Your Fitness. Your People. Your Progress.';
 export const PHILOSOPHY = 'No pressure. No guilt. Just progress.';

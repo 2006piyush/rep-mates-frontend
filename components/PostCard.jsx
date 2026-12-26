@@ -3,9 +3,11 @@ import { Alert, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-na
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { COLORS, RADIUS, REACTION_TYPES, SPACING } from '../constants/theme';
+import { resolveMediaUrl } from '../constants/config';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { Avatar, Badge, Card, formatRelativeTime } from './UI';
+import PostVideo from './PostVideo';
 import ShareModal from './ShareModal';
 
 export default function PostCard({ post, onUpdated, onDeleted }) {
@@ -88,7 +90,12 @@ export default function PostCard({ post, onUpdated, onDeleted }) {
           style={styles.authorRow}
           onPress={() => router.push(`/profile/${post.authorId}`)}
         >
-          <Avatar name={post.authorName} size={40} accent={post.authorRole === 'GYM_OWNER'} />
+          <Avatar
+            name={post.authorName}
+            uri={post.authorAvatarUrl}
+            size={40}
+            accent={post.authorRole === 'GYM_OWNER'}
+          />
           <View style={{ marginLeft: 10, flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
               <Text style={styles.authorName}>{post.authorName}</Text>
@@ -113,9 +120,14 @@ export default function PostCard({ post, onUpdated, onDeleted }) {
       <TouchableOpacity activeOpacity={0.9} onPress={() => router.push(`/post/${post.id}`)}>
         <Text style={styles.content}>{post.content}</Text>
         {post.imageUrl ? (
-          <Image source={{ uri: post.imageUrl }} style={styles.postImage} resizeMode="cover" />
+          <Image
+            source={{ uri: resolveMediaUrl(post.imageUrl) }}
+            style={styles.postImage}
+            resizeMode="cover"
+          />
         ) : null}
       </TouchableOpacity>
+      {post.videoUrl ? <PostVideo url={post.videoUrl} /> : null}
 
       {showReactions ? (
         <View style={styles.reactionBar}>

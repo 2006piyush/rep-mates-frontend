@@ -22,7 +22,13 @@
     "plugins": [
       "expo-router",
       "expo-asset",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow REP MATES to access your photos and videos to share posts and update your profile picture."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false

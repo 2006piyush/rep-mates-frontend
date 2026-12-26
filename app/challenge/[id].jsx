@@ -192,7 +192,7 @@ export default function ChallengeDetailScreen() {
       <SectionHeader title={`Participants (${participants.length})`} />
       {participants.map((p) => (
         <Card key={p.userId} style={styles.partRow} onPress={() => router.push(`/profile/${p.userId}`)}>
-          <Avatar name={p.fullName} size={38} />
+          <Avatar name={p.fullName} uri={p.avatarUrl} size={38} />
           <View style={{ marginLeft: 10, flex: 1 }}>
             <Text style={styles.partName}>{p.fullName}</Text>
             <Text style={styles.meta}>

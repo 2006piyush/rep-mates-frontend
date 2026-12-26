@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { RefreshControl, Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { api } from '../../services/api';
+import { resolveMediaUrl } from '../../constants/config';
 import { useAuth } from '../../context/AuthContext';
 import { COLORS, POST_CATEGORIES, RADIUS, SPACING } from '../../constants/theme';
-import { Badge, Card, ChipRow, EmptyState, LoadingView, ScreenContainer } from '../../components/UI';
+import { Avatar, Badge, Card, ChipRow, EmptyState, LoadingView, ScreenContainer } from '../../components/UI';
 import PostCard from '../../components/PostCard';
+import PostVideo from '../../components/PostVideo';
 import UserCard from '../../components/UserCard';
 import ChallengeCard from '../../components/ChallengeCard';
 
@@ -119,45 +121,63 @@ export default function DiscoverScreen() {
         ) : tab === 'PEOPLE' ? (
           items.map((p) => <UserCard key={p.id} person={p} onRefresh={load} />)
         ) : tab === 'GYMS' ? (
-          items.map((g) => (
-            <Card key={g.id} onPress={() => router.push(`/gym/${g.id}`)}>
-              <View style={styles.rowBetween}>
-                <Text style={styles.gymName}>{g.name}</Text>
-                <Badge
-                  label={g.verified ? 'Verified' : g.verificationStatus}
-                  icon={g.verified ? 'checkmark-circle' : 'time-outline'}
-                  color={g.verified ? COLORS.accent : COLORS.warning}
-                />
-              </View>
-              <Text style={styles.meta}>
-                {g.gymType || 'Fitness Studio'}
-                {g.city ? ` · ${g.city}` : ''}
-              </Text>
-              <Text style={styles.desc} numberOfLines={2}>{g.description}</Text>
-            </Card>
-          ))
+          items.map((g) => {
+            const cover = resolveMediaUrl(g.coverImageUrl);
+            return (
+              <Card key={g.id} onPress={() => router.push(`/gym/${g.id}`)}>
+                {cover ? (
+                  <Image source={{ uri: cover }} style={styles.mediaThumb} resizeMode="cover" />
+                ) : null}
+                <View style={styles.gymRow}>
+                  <Avatar name={g.name} uri={g.logoUrl} size={42} accent={g.verified} />
+                  <View style={{ flex: 1, marginLeft: 10 }}>
+                    <View style={styles.rowBetween}>
+                      <Text style={styles.gymName}>{g.name}</Text>
+                      <Badge
+                        label={g.verified ? 'Verified' : g.verificationStatus}
+                        icon={g.verified ? 'checkmark-circle' : 'time-outline'}
+                        color={g.verified ? COLORS.accent : COLORS.warning}
+                      />
+                    </View>
+                    <Text style={styles.meta}>
+                      {g.gymType || 'Fitness Studio'}
+                      {g.city ? ` · ${g.city}` : ''}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={styles.desc} numberOfLines={2}>{g.description}</Text>
+              </Card>
+            );
+          })
         ) : tab === 'OFFERS' ? (
-          items.map((o) => (
-            <Card
-              key={o.id}
-              onPress={async () => {
-                try { await api.post(`/offers/${o.id}/view`); } catch {}
-                router.push(`/gym/${o.gymId}`);
-              }}
-            >
-              <View style={styles.rowBetween}>
-                <Badge label="Promotional Offer" color={COLORS.warning} icon="pricetag" />
-                <Text style={styles.meta}>{o.viewCount || 0} views</Text>
-              </View>
-              <Text style={styles.gymName}>{o.title}</Text>
-              <Text style={styles.meta}>
-                {o.gymName}
-                {o.gymVerified ? ' ✓' : ''}
-                {o.validUntil ? ` · Valid till ${o.validUntil}` : ''}
-              </Text>
-              <Text style={styles.desc}>{o.description}</Text>
-            </Card>
-          ))
+          items.map((o) => {
+            const offerImg = resolveMediaUrl(o.imageUrl);
+            return (
+              <Card
+                key={o.id}
+                onPress={async () => {
+                  try { await api.post(`/offers/${o.id}/view`); } catch {}
+                  router.push(`/gym/${o.gymId}`);
+                }}
+              >
+                <View style={styles.rowBetween}>
+                  <Badge label="Promotional Offer" color={COLORS.warning} icon="pricetag" />
+                  <Text style={styles.meta}>{o.viewCount || 0} views</Text>
+                </View>
+                <Text style={styles.gymName}>{o.title}</Text>
+                <Text style={styles.meta}>
+                  {o.gymName}
+                  {o.gymVerified ? ' ✓' : ''}
+                  {o.validUntil ? ` · Valid till ${o.validUntil}` : ''}
+                </Text>
+                <Text style={styles.desc}>{o.description}</Text>
+                {offerImg ? (
+                  <Image source={{ uri: offerImg }} style={styles.mediaThumbBottom} resizeMode="cover" />
+                ) : null}
+                {o.videoUrl ? <PostVideo url={o.videoUrl} /> : null}
+              </Card>
+            );
+          })
         ) : (
           items.map((c) => <ChallengeCard key={c.id} challenge={c} />)
         )}
@@ -188,6 +208,21 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, color: COLORS.text, paddingVertical: 10, paddingHorizontal: 8, fontSize: 14.5 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  gymRow: { flexDirection: 'row', alignItems: 'center' },
+  mediaThumb: {
+    width: '100%',
+    height: 140,
+    borderRadius: RADIUS.md,
+    marginBottom: 10,
+    backgroundColor: COLORS.secondaryBg,
+  },
+  mediaThumbBottom: {
+    width: '100%',
+    height: 160,
+    borderRadius: RADIUS.md,
+    marginTop: 10,
+    backgroundColor: COLORS.secondaryBg,
+  },
   gymName: { color: COLORS.text, fontSize: 16, fontWeight: '800', marginTop: 6, flex: 1 },
   meta: { color: COLORS.textMuted, fontSize: 12, marginTop: 3 },
   desc: { color: COLORS.textSecondary, fontSize: 13, marginTop: 6, lineHeight: 19 },

@@ -117,7 +117,7 @@ export default function PostDetailScreen() {
         {comments.map((c) => (
           <Card key={c.id} style={{ padding: 12 }}>
             <View style={styles.cRow}>
-              <Avatar name={c.authorName} size={32} />
+              <Avatar name={c.authorName} uri={c.authorAvatarUrl} size={32} />
               <View style={{ marginLeft: 10, flex: 1 }}>
                 <Text style={styles.cAuthor}>
                   {c.authorName} <Text style={styles.cTime}>{formatRelativeTime(c.createdAt)}</Text>
@@ -131,7 +131,7 @@ export default function PostDetailScreen() {
 
             {(c.replies || []).map((r) => (
               <View key={r.id} style={styles.replyBox}>
-                <Avatar name={r.authorName} size={26} />
+                <Avatar name={r.authorName} uri={r.authorAvatarUrl} size={26} />
                 <View style={{ marginLeft: 8, flex: 1 }}>
                   <Text style={styles.cAuthor}>
                     {r.authorName} <Text style={styles.cTime}>{formatRelativeTime(r.createdAt)}</Text>

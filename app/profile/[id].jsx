@@ -1,11 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { api } from '../../services/api';
+import { resolveMediaUrl } from '../../constants/config';
 import { useAuth } from '../../context/AuthContext';
-import { COLORS } from '../../constants/theme';
+import { COLORS, SPACING } from '../../constants/theme';
 import { Avatar, Badge, Button, Card, LoadingView, ScreenContainer, SectionHeader } from '../../components/UI';
 import PostCard from '../../components/PostCard';
+import ChallengeCard from '../../components/ChallengeCard';
+import OfferCard from '../../components/OfferCard';
 
 export default function PublicProfileScreen() {
   const { id } = useLocalSearchParams();
@@ -29,126 +32,135 @@ export default function PublicProfileScreen() {
   if (loading || !profile) return <LoadingView message="Loading profile..." />;
 
   const isMe = user && String(user.id) === String(profile.id);
+  const coverUrl = resolveMediaUrl(profile.coverImageUrl || profile.gyms?.[0]?.coverImageUrl);
+  const isGymOwner = profile.role === 'GYM_OWNER' || (profile.gyms || []).length > 0;
+  const challenges = profile.challenges || [];
+  const offers = profile.offers || [];
 
   return (
     <ScreenContainer>
-      <Card alt>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Avatar name={profile.fullName} size={60} accent />
-          <View style={{ marginLeft: 14, flex: 1 }}>
-            <Text style={styles.name}>{profile.fullName}</Text>
-            <Text style={styles.username}>@{profile.username}</Text>
-            <View style={{ flexDirection: 'row', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
-              <Badge label={String(profile.role).replace('_', ' ')} color={COLORS.accent} />
-              <Badge label={`REP ${profile.repScore || 0}`} color={COLORS.warning} />
+      <Card alt style={styles.heroCard}>
+        {coverUrl ? (
+          <Image source={{ uri: coverUrl }} style={styles.coverImg} resizeMode="cover" />
+        ) : null}
+        <View style={styles.heroBody}>
+          <View style={[styles.heroTop, coverUrl && { marginTop: -26 }]}>
+            <Avatar name={profile.fullName} uri={profile.avatarUrl} size={coverUrl ? 70 : 60} accent />
+            <View style={{ marginLeft: 14, flex: 1, paddingTop: coverUrl ? 18 : 0 }}>
+              <Text style={styles.name}>{profile.fullName}</Text>
+              <Text style={styles.username}>@{profile.username}</Text>
+              <View style={{ flexDirection: 'row', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+                <Badge label={String(profile.role).replace('_', ' ')} color={COLORS.accent} />
+                <Badge label={`REP ${profile.repScore || 0}`} color={COLORS.warning} />
+              </View>
             </View>
           </View>
-        </View>
-        {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
+          {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
 
-        <View style={styles.statsRow}>
-          <TouchableOpacity
-            style={styles.statBtn}
-            activeOpacity={0.7}
-            onPress={() =>
-              router.push(`/profile/connections?userId=${profile.id}&type=followers&name=${encodeURIComponent(profile.fullName || '')}`)
-            }
-          >
-            <Text style={styles.statVal}>{profile.followersCount || 0}</Text>
-            <Text style={styles.statLbl}>Followers</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.statBtn}
-            activeOpacity={0.7}
-            onPress={() =>
-              router.push(`/profile/connections?userId=${profile.id}&type=following&name=${encodeURIComponent(profile.fullName || '')}`)
-            }
-          >
-            <Text style={styles.statVal}>{profile.followingCount || 0}</Text>
-            <Text style={styles.statLbl}>Following</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.statBtn}
-            activeOpacity={0.7}
-            onPress={() =>
-              router.push(`/profile/connections?userId=${profile.id}&type=rep-mates&name=${encodeURIComponent(profile.fullName || '')}`)
-            }
-          >
-            <Text style={styles.statVal}>{profile.repMatesCount || 0}</Text>
-            <Text style={styles.statLbl}>Rep Mates</Text>
-          </TouchableOpacity>
-        </View>
+          <View style={styles.statsRow}>
+            <TouchableOpacity
+              style={styles.statBtn}
+              activeOpacity={0.7}
+              onPress={() =>
+                router.push(`/profile/connections?userId=${profile.id}&type=followers&name=${encodeURIComponent(profile.fullName || '')}`)
+              }
+            >
+              <Text style={styles.statVal}>{profile.followersCount || 0}</Text>
+              <Text style={styles.statLbl}>Followers</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.statBtn}
+              activeOpacity={0.7}
+              onPress={() =>
+                router.push(`/profile/connections?userId=${profile.id}&type=following&name=${encodeURIComponent(profile.fullName || '')}`)
+              }
+            >
+              <Text style={styles.statVal}>{profile.followingCount || 0}</Text>
+              <Text style={styles.statLbl}>Following</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.statBtn}
+              activeOpacity={0.7}
+              onPress={() =>
+                router.push(`/profile/connections?userId=${profile.id}&type=rep-mates&name=${encodeURIComponent(profile.fullName || '')}`)
+              }
+            >
+              <Text style={styles.statVal}>{profile.repMatesCount || 0}</Text>
+              <Text style={styles.statLbl}>Rep Mates</Text>
+            </TouchableOpacity>
+          </View>
 
-        {!isMe ? (
-          <View style={{ gap: 8, marginTop: 12 }}>
-            {profile.pendingRequestReceived && profile.incomingRequestId ? (
+          {!isMe ? (
+            <View style={{ gap: 8, marginTop: 12 }}>
+              {profile.pendingRequestReceived && profile.incomingRequestId ? (
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Button
+                    title="Accept Rep Mate"
+                    icon="checkmark"
+                    small
+                    style={{ flex: 1 }}
+                    onPress={() =>
+                      requireAuth(async () => {
+                        try {
+                          await api.post(`/rep-mates/requests/${profile.incomingRequestId}/accept`);
+                          load();
+                        } catch (e) { Alert.alert('Error', e.message); }
+                      })
+                    }
+                  />
+                  <Button
+                    title="Decline"
+                    variant="secondary"
+                    icon="close"
+                    small
+                    style={{ flex: 1 }}
+                    onPress={() =>
+                      requireAuth(async () => {
+                        try {
+                          await api.post(`/rep-mates/requests/${profile.incomingRequestId}/reject`);
+                          load();
+                        } catch (e) { Alert.alert('Error', e.message); }
+                      })
+                    }
+                  />
+                </View>
+              ) : null}
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <Button
-                  title="Accept Rep Mate"
-                  icon="checkmark"
+                  title={profile.isFollowing ? 'Following' : 'Follow'}
+                  variant={profile.isFollowing ? 'secondary' : 'outline'}
                   small
                   style={{ flex: 1 }}
                   onPress={() =>
                     requireAuth(async () => {
-                      try {
-                        await api.post(`/rep-mates/requests/${profile.incomingRequestId}/accept`);
-                        load();
-                      } catch (e) { Alert.alert('Error', e.message); }
+                      await api.post(`/users/${profile.id}/follow`);
+                      load();
                     })
                   }
                 />
-                <Button
-                  title="Decline"
-                  variant="secondary"
-                  icon="close"
-                  small
-                  style={{ flex: 1 }}
-                  onPress={() =>
-                    requireAuth(async () => {
-                      try {
-                        await api.post(`/rep-mates/requests/${profile.incomingRequestId}/reject`);
-                        load();
-                      } catch (e) { Alert.alert('Error', e.message); }
-                    })
-                  }
-                />
+                {profile.isRepMate ? (
+                  <Button title="Rep Mates ✓" variant="secondary" disabled small style={{ flex: 1 }} />
+                ) : profile.pendingRequestSent ? (
+                  <Button title="Requested" variant="secondary" disabled small style={{ flex: 1 }} />
+                ) : !profile.pendingRequestReceived ? (
+                  <Button
+                    title="Add Rep Mate"
+                    small
+                    style={{ flex: 1 }}
+                    onPress={() =>
+                      requireAuth(async () => {
+                        try {
+                          await api.post('/rep-mates/requests', { receiverId: profile.id });
+                          load();
+                        } catch (e) { Alert.alert('Notice', e.message); }
+                      })
+                    }
+                  />
+                ) : null}
               </View>
-            ) : null}
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Button
-                title={profile.isFollowing ? 'Following' : 'Follow'}
-                variant={profile.isFollowing ? 'secondary' : 'outline'}
-                small
-                style={{ flex: 1 }}
-                onPress={() =>
-                  requireAuth(async () => {
-                    await api.post(`/users/${profile.id}/follow`);
-                    load();
-                  })
-                }
-              />
-              {profile.isRepMate ? (
-                <Button title="Rep Mates ✓" variant="secondary" disabled small style={{ flex: 1 }} />
-              ) : profile.pendingRequestSent ? (
-                <Button title="Requested" variant="secondary" disabled small style={{ flex: 1 }} />
-              ) : !profile.pendingRequestReceived ? (
-                <Button
-                  title="Add Rep Mate"
-                  small
-                  style={{ flex: 1 }}
-                  onPress={() =>
-                    requireAuth(async () => {
-                      try {
-                        await api.post('/rep-mates/requests', { receiverId: profile.id });
-                        load();
-                      } catch (e) { Alert.alert('Notice', e.message); }
-                    })
-                  }
-                />
-              ) : null}
             </View>
-          </View>
-        ) : null}
+          ) : null}
+        </View>
       </Card>
 
       {profile.achievements?.length > 0 ? (
@@ -179,6 +191,32 @@ export default function PublicProfileScreen() {
         </>
       ) : null}
 
+      {challenges.length > 0 ? (
+        <>
+          <SectionHeader
+            title="Challenges"
+            subtitle={`Created by ${profile.fullName}`}
+          />
+          {challenges.map((ch) => (
+            <ChallengeCard key={ch.id} challenge={ch} />
+          ))}
+        </>
+      ) : null}
+
+      {isGymOwner && offers.length > 0 ? (
+        <>
+          <SectionHeader
+            title="Gym Offers"
+            subtitle={profile.gyms?.[0]?.name || 'Promotional deals'}
+            actionLabel={profile.gyms?.[0]?.id ? 'View Gym' : undefined}
+            onAction={profile.gyms?.[0]?.id ? () => router.push(`/gym/${profile.gyms[0].id}`) : undefined}
+          />
+          {offers.map((o) => (
+            <OfferCard key={o.id} offer={o} />
+          ))}
+        </>
+      ) : null}
+
       <SectionHeader title="Community Posts" />
       {(profile.posts || []).map((p) => (
         <PostCard key={p.id} post={p} onUpdated={load} />
@@ -188,6 +226,10 @@ export default function PublicProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  heroCard: { padding: 0, overflow: 'hidden' },
+  coverImg: { width: '100%', height: 132, backgroundColor: COLORS.secondaryBg },
+  heroBody: { padding: SPACING.lg },
+  heroTop: { flexDirection: 'row', alignItems: 'flex-start' },
   name: { color: COLORS.text, fontSize: 19, fontWeight: '900' },
   username: { color: COLORS.textSecondary, fontSize: 13 },
   bio: { color: COLORS.textSecondary, fontSize: 13.5, marginTop: 12, lineHeight: 19 },

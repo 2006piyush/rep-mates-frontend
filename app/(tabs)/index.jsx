@@ -287,7 +287,7 @@ export default function HomeScreen() {
                 style={styles.mateChip}
                 onPress={() => router.push(`/profile/${p.id}`)}
               >
-                <Avatar name={p.fullName} size={46} accent={p.role === 'GYM_OWNER'} />
+                <Avatar name={p.fullName} uri={p.avatarUrl} size={46} accent={p.role === 'GYM_OWNER'} />
                 <Text style={styles.mateName} numberOfLines={1}>{p.fullName.split(' ')[0]}</Text>
                 <Text style={styles.mateGoal} numberOfLines={1}>{p.fitnessGoal || 'Fitness'}</Text>
               </TouchableOpacity>

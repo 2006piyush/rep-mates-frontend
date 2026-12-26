@@ -64,7 +64,7 @@ export default function UserCard({ person, onRefresh }) {
   return (
     <Card style={styles.card}>
       <TouchableOpacity style={styles.row} onPress={() => router.push(`/profile/${person.id}`)}>
-        <Avatar name={person.fullName} size={46} accent={person.isRepMate} />
+        <Avatar name={person.fullName} uri={person.avatarUrl} size={46} accent={person.isRepMate} />
         <View style={{ marginLeft: 12, flex: 1 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             <Text style={styles.name}>{person.fullName}</Text>

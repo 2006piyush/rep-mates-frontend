@@ -68,10 +68,49 @@ export async function apiRequest(path, options = {}) {
   return payload;
 }
 
+export async function apiUpload(path, formData) {
+  const token = await getStoredToken();
+  const headers = {};
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const url = buildApiUrl(path);
+  let response;
+  try {
+    response = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+  } catch {
+    const err = new Error('Unable to upload file. Check your connection or backend status.');
+    err.status = 0;
+    throw err;
+  }
+
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok) {
+    const err = new Error(payload?.message || `Upload failed (${response.status})`);
+    err.status = response.status;
+    err.payload = payload;
+    throw err;
+  }
+
+  return payload;
+}
+
 export const api = {
   get: (path) => apiRequest(path, { method: 'GET' }),
   post: (path, body) => apiRequest(path, { method: 'POST', body }),
   put: (path, body) => apiRequest(path, { method: 'PUT', body }),
   patch: (path, body) => apiRequest(path, { method: 'PATCH', body }),
   del: (path) => apiRequest(path, { method: 'DELETE' }),
+  upload: (path, formData) => apiUpload(path, formData),
 };
